@@ -61,13 +61,17 @@ The tests don't call the API.
 
 | Category | Used |
 |---|---|
-| Models in the solution | Claude Opus 5.6 (`claude-opus-5-6`) for reading bills, answering questions and drafting replies. If it declines a request, the API may use another Claude model that Anthropic selects. |
+| Models in the solution | Claude Opus 5.6 (`claude-opus-5-6`) for reading bills. Claude Sonnet 5.6 (`claude-sonnet-5-6`) for answering questions and drafting replies. If either declines a request, the API may use another Claude model that Anthropic selects. |
 | APIs and services | Anthropic Claude API. Streamlit Community Cloud for hosting. |
 | OCR libraries | none |
 | Invoice or receipt extraction services | none |
 | AI tools used to write the code | Claude Code |
 
 Each job has its own model and effort setting, near the top of `elecbill/llm.py`.
+
+`compare.py` also tests Claude Haiku 5.5 (`claude-haiku-5-5`), which the app doesn't use. On the 10 test bills,
+Sonnet at medium effort got all 120 key figures right, the same as Opus at high effort, for half the cost.
+The first `level2.csv` was generated with Opus, before this change.
 
 ## How it works
 

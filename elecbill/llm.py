@@ -25,8 +25,8 @@ class Job:
 
 # To change what the app uses, edit these three lines.
 READ = Job(OPUS, "high")
-ANSWER = Job(OPUS, "high")
-REPLY = Job(OPUS, "low")
+ANSWER = Job(SONNET, "medium")
+REPLY = Job(SONNET, "low")
 
 MAX_TOKENS = 16_000
 ATTEMPTS = 2
