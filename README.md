@@ -3,6 +3,8 @@
 Helpdesk staff upload a photo, scan or screenshot of a K-Electric, LESCO or IESCO bill. The app reads it,
 checks that the printed numbers agree, answers the customer's questions and drafts a reply in English or Urdu.
 
+**Live app:** https://appchallenge-elecbillassistant-aziz.streamlit.app (staff password needed)
+
 ## Requirements
 
 - Python 3.13
