@@ -3,7 +3,7 @@
 import anthropic
 
 from elecbill.errors import BillError
-from elecbill.llm import ask, image_block
+from elecbill.llm import READ, Job, ask, image_block, text_block
 from elecbill.models import BillReading
 
 SYSTEM = """You transcribe Pakistani electricity bills from K-Electric (KE, also KESC), LESCO and IESCO.
@@ -69,9 +69,9 @@ Other fields
   phase, connection type or notices. Use short English labels and translate Urdu."""
 
 
-def extract_bill(client: anthropic.Anthropic, png: bytes) -> BillReading:
-    content = [image_block(png), {"type": "text", "text": "Transcribe this bill."}]
-    reading = ask(client, SYSTEM, content, BillReading, effort="high")
+def extract_bill(client: anthropic.Anthropic, png: bytes, job: Job = READ, on_usage=None) -> BillReading:
+    content = [image_block(png), text_block("Transcribe this bill.")]
+    reading = ask(client, job, SYSTEM, content, BillReading, on_usage)
     if not reading.is_electricity_bill:
         raise BillError("This image doesn't look like an electricity bill.")
     return reading

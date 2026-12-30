@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from elecbill.errors import BillError
 from elecbill.facts import derived_figures, evaluate
-from elecbill.llm import ask, image_block
+from elecbill.llm import ANSWER, REPLY, Job, ask, image_block, text_block
 from elecbill.models import BillReading
 
 MAX_QUESTION_LENGTH = 1000
@@ -67,34 +67,40 @@ class Reply(BaseModel):
     message: str = Field(description="The message to the customer")
 
 
-def answer_questions(client: anthropic.Anthropic, png: bytes, reading: BillReading,
-                     questions: list[str]) -> list[str]:
-    """Answer all questions about one bill in one request, in the order given."""
+def answer_questions(client: anthropic.Anthropic, png: bytes, reading: BillReading, questions: list[str],
+                     reuse_bill: bool = False, job: Job = ANSWER, on_usage=None) -> list[str]:
+    """Answer all questions about one bill in one request, in the order given.
+
+    Set reuse_bill when more questions about the same bill are likely to follow. The first request
+    then costs slightly more, and requests in the next 5 minutes pay far less for the bill itself.
+    """
     if not questions:
         return []
     if any(not q.strip() or len(q) > MAX_QUESTION_LENGTH for q in questions):
         raise BillError(f"Questions must have between 1 and {MAX_QUESTION_LENGTH} characters.")
 
-    payload = {
-        "values_read_from_bill": reading.model_dump(),
-        "calculated_figures": derived_figures(reading),
-        "questions": [{"number": n, "question": q} for n, q in enumerate(questions, 1)],
-    }
-    content = [image_block(png), {"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
-    result = ask(client, ANSWER_SYSTEM, content, AnswerSet, effort="high")
+    # The bill comes first and never changes, so that it can be reused. The questions come last.
+    bill = {"values_read_from_bill": reading.model_dump(), "calculated_figures": derived_figures(reading)}
+    numbered = {"questions": [{"number": n, "question": q} for n, q in enumerate(questions, 1)]}
+    content = [
+        image_block(png),
+        text_block(json.dumps(bill, ensure_ascii=False), cache=reuse_bill),
+        text_block(json.dumps(numbered, ensure_ascii=False)),
+    ]
+    result = ask(client, job, ANSWER_SYSTEM, content, AnswerSet, on_usage)
     problems = find_problems(result, len(questions))
     if problems:
         note = "A previous attempt had these problems. Avoid them:\n" + "\n".join(problems)
-        result = ask(client, ANSWER_SYSTEM, content + [{"type": "text", "text": note}], AnswerSet, effort="high")
+        result = ask(client, job, ANSWER_SYSTEM, content + [text_block(note)], AnswerSet, on_usage)
         if find_problems(result, len(questions)):
             raise BillError("The calculations in the answer could not be confirmed. Please try again.")
     return [remove_identifiers(a.answer.strip()) for a in sorted(result.answers, key=lambda a: a.number)]
 
 
 def draft_reply(client: anthropic.Anthropic, question: str, answer: str,
-                language: Literal["English", "Urdu"] = "English") -> str:
+                language: Literal["English", "Urdu"] = "English", job: Job = REPLY, on_usage=None) -> str:
     request = json.dumps({"language": language, "question": question, "answer": answer}, ensure_ascii=False)
-    reply = ask(client, REPLY_SYSTEM, [{"type": "text", "text": request}], Reply, effort="low")
+    reply = ask(client, job, REPLY_SYSTEM, [text_block(request)], Reply, on_usage)
     return remove_identifiers(reply.message.strip())
 
 

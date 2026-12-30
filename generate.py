@@ -15,7 +15,7 @@ from elecbill import extract
 from elecbill.answer import answer_questions
 from elecbill.errors import BillError
 from elecbill.images import EXTENSIONS, prepare_image
-from elecbill.llm import MODEL, make_client
+from elecbill.llm import READ, make_client
 from elecbill.models import BillReading
 
 SECRETS = Path(__file__).parent / ".streamlit" / "secrets.toml"
@@ -102,7 +102,7 @@ def read_questions(path: Path) -> tuple[list[str], list[dict]]:
 
 def read_with_cache(client, png: bytes, folder: Path) -> BillReading:
     """Reuse a saved reading if the image, model and instructions are unchanged."""
-    key = hashlib.sha256(png + MODEL.encode() + extract.SYSTEM.encode()).hexdigest()
+    key = hashlib.sha256(png + f"{READ.model} {READ.effort}".encode() + extract.SYSTEM.encode()).hexdigest()
     path = folder / f"{key}.json"
     if path.exists():
         try:

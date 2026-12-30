@@ -38,6 +38,16 @@ This writes `output/level1.csv` and `output/level2.csv`. The command makes at le
 Bill readings are saved in `.cache`, so a second run doesn't pay to read the same images again. Delete that
 folder to read them afresh. If a bill fails, its cells stay blank, the reason is printed and the exit code is 1.
 
+## Compare models
+
+```bash
+python compare.py --data test --checked output/level1.csv --out output/comparison
+```
+
+This scores cheaper models and lower effort against readings that a person has checked, and measures what
+reusing the bill between questions saves. It makes about 120 paid API requests. Finished work is saved, so if
+the command stops you can run it again without paying twice. Results are in `summary.md` in the output folder.
+
 ## Run the tests
 
 ```bash
@@ -57,7 +67,7 @@ The tests don't call the API.
 | Invoice or receipt extraction services | none |
 | AI tools used to write the code | Claude Code |
 
-Set the `ELECBILL_MODEL` environment variable to try another Claude model.
+Each job has its own model and effort setting, near the top of `elecbill/llm.py`.
 
 ## How it works
 
@@ -65,6 +75,7 @@ Set the `ELECBILL_MODEL` environment variable to try another Claude model.
 |---|---|
 | `app.py` | The helpdesk screen |
 | `generate.py` | The command that writes both CSV files |
+| `compare.py` | The command that compares models, effort levels and caching |
 | `elecbill/extract.py` | Level 1: bill image to structured data |
 | `elecbill/answer.py` | Level 2: answers and draft replies |
 | `elecbill/facts.py` | Averages, comparisons and estimates, calculated in code |
@@ -77,6 +88,7 @@ Set the `ELECBILL_MODEL` environment variable to try another Claude model.
 - The app and the command use the same extraction and answering functions.
 - The model reads and explains, and code calculates. The model must also list any extra arithmetic it used.
   Code recalculates it, and asks once more if anything is wrong.
+- The app reuses the bill between questions through prompt caching, which lasts about 5 minutes.
 - Printed values are never corrected. The bill check only reports whether they agree.
 - When peak and off-peak use have separate readings, Level 1 holds the first row, and the units check adds up all rows.
 - Some IESCO and LESCO bills print only a summary. "Total Electricity Charges" is recorded as `energy`,

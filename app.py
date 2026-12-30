@@ -161,7 +161,7 @@ def show_questions(case: dict) -> None:
         with st.spinner("Checking the bill"):
             try:
                 client = make_client(setting("ANTHROPIC_API_KEY"))
-                answer = answer_questions(client, case["image"], case["reading"], [question])[0]
+                answer = answer_questions(client, case["image"], case["reading"], [question], reuse_bill=True)[0]
                 st.session_state[answer_key] = (question, answer)
                 st.session_state.pop(reply_key, None)
             except BillError as error:
