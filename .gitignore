@@ -1,0 +1,12 @@
+# Secrets: never commit these
+.env
+.streamlit/secrets.toml
+
+# Customer bills and saved readings
+train/
+test/bills/
+.cache/
+
+__pycache__/
+.pytest_cache/
+.venv/
